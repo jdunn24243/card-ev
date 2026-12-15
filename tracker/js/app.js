@@ -20,10 +20,13 @@ initNav();
 // dynamically so a failed download (offline, blocked network) shows a message
 // instead of leaving a blank screen.
 let auth;
+let dashboard;
 try {
   auth = await import('./auth.js');
   const { initAddCard } = await import('./add-card.js');
   initAddCard();
+  dashboard = await import('./dashboard.js');
+  dashboard.initDashboard();
 } catch (err) {
   console.error('Could not load the app scripts:', err);
   setSignedIn(false);
@@ -61,8 +64,17 @@ if (auth) {
 
   signOutBtn.addEventListener('click', auth.signOut);
 
+  // Supabase can re-announce the same session (token refresh, tab refocus),
+  // so only reload the dashboard when the signed-in user actually changes.
+  let loadedForUser = null;
   auth.watchSession((session) => {
     setSignedIn(Boolean(session));
-    if (!session) resetNav();
+    if (!session) {
+      loadedForUser = null;
+      resetNav();
+    } else if (session.user.id !== loadedForUser) {
+      loadedForUser = session.user.id;
+      dashboard.refreshDashboard();
+    }
   });
 }

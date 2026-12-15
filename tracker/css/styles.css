@@ -262,6 +262,12 @@ html, body {
 .pnl-roi.neg::before {
   content: '▼';
 }
+.pnl-roi.empty {
+  color: var(--ink4);
+}
+.pnl-roi.empty::before {
+  content: none;
+}
 
 /* ============================================================
    DASHBOARD — SOLD PERFORMANCE GRID
@@ -577,3 +583,21 @@ textarea.field-input { resize: none; line-height: 1.5; }
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* ============================================================
+   DASHBOARD — LOAD ERROR BANNER
+   ============================================================ */
+.dash-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px var(--screen-pad);
+  background: var(--bg2);
+  border-bottom: 1px solid var(--rule);
+  font-size: 10px;
+  color: var(--neg);
+  flex-shrink: 0;
+}
+.dash-error[hidden] { display: none; }
+.dash-error .link-btn { color: var(--ink2); text-decoration: underline; }

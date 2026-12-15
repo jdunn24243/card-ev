@@ -24,7 +24,8 @@
     js/nav.js               push / pop screen navigation
     js/cards.js             reads/writes the cards table
     js/add-card.js          the Add Card form
-    js/dashboard.js         dashboard rendering
+    js/metrics.js           dashboard math (pure functions)
+    js/dashboard.js         loads cards and renders the dashboard
     js/app.js               entry point — wires everything together
     db/                     SQL that defines the database
 
@@ -86,6 +87,12 @@
         <span class="app-descriptor">card tracker</span>
       </div>
 
+      <!-- Shown only when the cards can't be loaded -->
+      <div class="dash-error" id="dash-error" role="alert" hidden>
+        <span id="dash-error-text"></span>
+        <button class="link-btn" id="dash-retry" type="button">Retry</button>
+      </div>
+
       <!-- P&L Hero -->
       <div class="pnl-hero">
         <div class="pnl-number" id="pnl-number">—</div>
@@ -130,15 +137,16 @@
           <div class="inv-item-value" id="inv-cost">—</div>
         </div>
         <div class="inv-item right">
-          <div class="inv-item-label">Est. market value</div>
+          <div class="inv-item-label">Value range</div>
           <div class="inv-item-value" id="inv-est">—</div>
-          <div class="inv-item-sub" id="inv-range">—</div>
+          <div class="inv-item-sub">cost ±20%</div>
         </div>
       </div>
       <div class="inv-strip">
         <div class="inv-item">
           <div class="inv-item-label">Proj. at hist. ROI</div>
           <div class="inv-item-value" id="inv-proj">—</div>
+          <div class="inv-item-sub" id="inv-proj-note"></div>
         </div>
         <div class="inv-item right">
           <div class="inv-item-label">Unrealized gain</div>

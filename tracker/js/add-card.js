@@ -139,6 +139,7 @@ async function save({ addAnother }) {
   }
 
   showToast('Saved');
+  document.dispatchEvent(new CustomEvent('cards:changed'));
   if (addAnother) {
     resetForm({ keepDate: card.purchaseDate });
     els.name.focus();
