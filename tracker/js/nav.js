@@ -12,6 +12,7 @@ function pushScreen(id) {
   activeScreen = id;
 
   history.pushState({ screen: id }, '');
+  document.dispatchEvent(new CustomEvent('screen:push', { detail: id }));
 }
 
 // Visual pop only. The back button calls history.back(), and the popstate
@@ -22,6 +23,11 @@ function popScreen() {
   document.getElementById(activeScreen).classList.remove('is-active');
   document.getElementById('screen-dashboard').classList.remove('is-pushed');
   activeScreen = null;
+}
+
+/** Go back one screen (same as the back button). */
+export function goBack() {
+  history.back();
 }
 
 /** Return to the dashboard with no history entry (used on sign-out). */

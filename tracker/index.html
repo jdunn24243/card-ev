@@ -22,6 +22,8 @@
     js/supabase-client.js   the one shared Supabase client
     js/auth.js              sign in / sign out / session
     js/nav.js               push / pop screen navigation
+    js/cards.js             reads/writes the cards table
+    js/add-card.js          the Add Card form
     js/dashboard.js         dashboard rendering
     js/app.js               entry point — wires everything together
     db/                     SQL that defines the database
@@ -51,6 +53,7 @@
       </div>
 
       <form class="login-form" id="login-form" novalidate>
+        <div class="form-fields">
         <label class="field">
           <span class="field-label">Email</span>
           <input class="field-input" id="login-email" type="email" name="email"
@@ -62,6 +65,7 @@
           <input class="field-input" id="login-password" type="password" name="password"
                  autocomplete="current-password" required>
         </label>
+        </div>
 
         <div class="form-error" id="login-error" role="alert"></div>
 
@@ -179,10 +183,48 @@
         <span class="screen-header-title">ADD CARD</span>
         <div style="width:40px"></div><!-- spacer for centering -->
       </div>
-      <div class="empty-state">
-        <div class="empty-state-title">Coming soon</div>
-        <div class="empty-state-sub">Add Card form will be<br>built in the next session.</div>
-      </div>
+      <form class="card-form" id="add-card-form" novalidate>
+        <div class="form-fields">
+          <label class="field">
+            <span class="field-label">Card name</span>
+            <input class="field-input" id="card-name" type="text" maxlength="200"
+                   autocomplete="off" autocapitalize="words" required>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Cost (total paid, incl. tax)</span>
+            <span class="money-wrap">
+              <span class="money-prefix" aria-hidden="true">$</span>
+              <input class="field-input" id="card-cost" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0.00" required>
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Purchase date</span>
+            <input class="field-input" id="card-date" type="date" required>
+          </label>
+
+          <div class="field" role="group" aria-labelledby="location-label">
+            <span class="field-label" id="location-label">Purchase location</span>
+            <div class="pill-group" id="location-pills" role="radiogroup"></div>
+            <input class="field-input pill-other" id="location-other" type="text" maxlength="100"
+                   placeholder="Where did you buy it?" autocomplete="off" hidden>
+          </div>
+
+          <label class="field">
+            <span class="field-label">Notes (optional)</span>
+            <textarea class="field-input" id="card-notes" rows="2" maxlength="1000"></textarea>
+          </label>
+        </div>
+
+        <div class="form-error" id="card-error" role="alert"></div>
+
+        <div class="form-actions">
+          <button class="btn-primary" id="card-save" type="submit">Save</button>
+          <button class="btn-secondary" id="card-save-another" type="button">Save + Add Another</button>
+        </div>
+      </form>
     </div><!-- /add-card -->
 
     <!-- =================== SEARCH =================== -->
@@ -204,6 +246,8 @@
     </div><!-- /search -->
 
   </div><!-- /screen-stack -->
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div><!-- /app -->
 
 <script type="module" src="js/app.js"></script>
