@@ -390,6 +390,7 @@ html, body {
 }
 .footer-actions {
   display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 .btn-primary {
@@ -412,19 +413,6 @@ html, body {
   transition: opacity 0.15s;
 }
 .btn-primary:active { opacity: 0.85; }
-
-.btn-icon {
-  background: transparent;
-  border: 1px solid var(--rule2);
-  border-radius: var(--radius);
-  padding: 13px 15px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.15s;
-}
-.btn-icon:active { border-color: var(--ink3); }
 
 /* ============================================================
    ADD CARD SCREEN — placeholder
@@ -572,6 +560,12 @@ textarea.field-input { resize: none; line-height: 1.5; }
   cursor: pointer;
 }
 .btn-secondary:active { border-color: var(--ink3); }
+.btn-with-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .btn-secondary:disabled { opacity: 0.5; cursor: default; }
 
 /* ============================================================
