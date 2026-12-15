@@ -16,6 +16,16 @@
   Design spec: /tracker/DESIGN.md
   Stack: Static PWA · Supabase backend · GitHub Pages
 
+  Files:
+    css/styles.css          design tokens + all styles
+    js/config.js            Supabase project URL + publishable key (public by design)
+    js/supabase-client.js   the one shared Supabase client
+    js/auth.js              sign in / sign out / session
+    js/nav.js               push / pop screen navigation
+    js/dashboard.js         dashboard rendering
+    js/app.js               entry point — wires everything together
+    db/                     SQL that defines the database
+
   Typography note: Playfair Display import is commented out below.
   To switch the P&L hero number to serif, uncomment the import and
   update --font-display in :root. One-line change.
@@ -26,416 +36,42 @@
   rel="stylesheet"
 >
 <!-- <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet"> -->
-
-<style>
-/* ============================================================
-   DESIGN TOKENS
-   Single source of truth — change here, applies everywhere
-   ============================================================ */
-:root {
-  /* Backgrounds */
-  --bg:           #f4efe6;
-  --bg2:          #ede8dc;
-  --bg3:          #e6e0d2;
-
-  /* Ink */
-  --ink:          #1a1612;
-  --ink2:         #5a5248;
-  --ink3:         #9a9080;
-  --ink4:         #b0a898;
-
-  /* Rules / borders */
-  --rule:         #d4ccc0;
-  --rule2:        #c8c0b4;
-
-  /* Semantic colors */
-  --pos:          #2a6818;   /* profit / positive */
-  --neg:          #b83020;   /* loss / negative */
-  --gold:         #9a7830;   /* hold time / neutral accent */
-
-  /* Typography */
-  --font-mono:    'IBM Plex Mono', monospace;
-  /* --font-display: 'Playfair Display', serif; */
-
-  /* Spacing */
-  --screen-pad:   20px;
-  --radius:       8px;
-}
-
-/* ============================================================
-   RESET & BASE
-   ============================================================ */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html, body {
-  height: 100%;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ============================================================
-   APP SHELL
-   ============================================================ */
-.app {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  position: relative;
-  overflow: hidden;
-}
-
-/* ============================================================
-   SCREEN STACK
-   Screens sit in a stack. Push/pop is handled by JS adding
-   .is-visible / .is-hidden and transitioning transform.
-   ============================================================ */
-.screen-stack {
-  flex: 1;
-  position: relative;
-  overflow: hidden;
-  height: 100%;
-}
-
-.screen {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--bg);
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  transition: transform 0.28s ease;
-}
-
-#screen-dashboard {
-  transform: translateX(0);
-  z-index: 1;
-}
-
-#screen-add-card,
-#screen-search {
-  transform: translateX(100%);
-  z-index: 2;
-}
-
-#screen-add-card.is-active,
-#screen-search.is-active {
-  transform: translateX(0);
-}
-
-#screen-dashboard.is-pushed {
-  transform: translateX(-30%);
-}
-
-/* ============================================================
-   SHARED COMPONENTS
-   ============================================================ */
-
-/* --- Section label bar --- */
-.section-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 9px var(--screen-pad) 6px;
-  background: var(--bg2);
-  border-bottom: 1px solid var(--rule);
-}
-.section-bar-label {
-  font-size: 8px;
-  font-weight: 400;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink3);
-}
-.section-bar-count {
-  font-size: 8px;
-  color: var(--ink4);
-  letter-spacing: 0.06em;
-}
-
-/* --- Screen header (for Add Card / Search) --- */
-.screen-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px var(--screen-pad);
-  border-bottom: 1px solid var(--rule);
-  flex-shrink: 0;
-}
-.screen-header-title {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--ink);
-}
-.back-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--ink3);
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-}
-
-/* --- Empty state --- */
-.empty-state {
-  padding: 48px var(--screen-pad);
-  text-align: center;
-}
-.empty-state-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink2);
-  margin-bottom: 6px;
-}
-.empty-state-sub {
-  font-size: 11px;
-  color: var(--ink3);
-  line-height: 1.7;
-}
-
-/* ============================================================
-   DASHBOARD — APP HEADER
-   ============================================================ */
-.app-header {
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) var(--screen-pad) 11px;
-  border-bottom: 1.5px solid var(--ink);
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-shrink: 0;
-  background: var(--bg);
-}
-.app-name {
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: 0.1em;
-}
-.app-descriptor {
-  font-size: 9px;
-  font-weight: 400;
-  color: var(--ink4);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-/* ============================================================
-   DASHBOARD — P&L HERO
-   ============================================================ */
-.pnl-hero {
-  padding: 14px var(--screen-pad);
-  border-bottom: 1px solid var(--rule);
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  flex-shrink: 0;
-}
-.pnl-number {
-  /* font-family: var(--font-display); -- uncomment for serif variant */
-  font-size: 40px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.pnl-meta {
-  padding-bottom: 3px;
-}
-.pnl-label {
-  font-size: 8px;
-  font-weight: 400;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink4);
-  margin-bottom: 4px;
-  display: block;
-}
-.pnl-roi {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--pos);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.pnl-roi::before {
-  content: '▲';
-  font-size: 8px;
-}
-.pnl-roi.neg {
-  color: var(--neg);
-}
-.pnl-roi.neg::before {
-  content: '▼';
-}
-
-/* ============================================================
-   DASHBOARD — SOLD PERFORMANCE GRID
-   ============================================================ */
-.stat-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--rule);
-  gap: 1px;
-  border-bottom: 1.5px solid var(--rule2);
-  flex-shrink: 0;
-}
-.stat-cell {
-  background: var(--bg);
-  padding: 11px 15px;
-}
-.stat-cell-label {
-  font-size: 8px;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink4);
-  margin-bottom: 4px;
-}
-.stat-cell-value {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.stat-cell-value.pos { color: var(--pos); }
-.stat-cell-value.neg { color: var(--neg); }
-.stat-cell-value.gold { color: var(--gold); }
-
-/* ============================================================
-   DASHBOARD — INVENTORY STRIPS
-   ============================================================ */
-.inv-strip {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 10px var(--screen-pad);
-  border-bottom: 1px solid var(--rule);
-  flex-shrink: 0;
-}
-.inv-strip:last-of-type {
-  border-bottom: none;
-}
-.inv-item {}
-.inv-item.right { text-align: right; }
-.inv-item-label {
-  font-size: 8px;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink4);
-  margin-bottom: 3px;
-}
-.inv-item-value {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.inv-item-value.pos { color: var(--pos); }
-.inv-item-value.neg { color: var(--neg); }
-.inv-item-sub {
-  font-size: 9px;
-  font-weight: 400;
-  color: var(--ink4);
-  margin-top: 2px;
-  letter-spacing: 0.02em;
-}
-
-/* ============================================================
-   DASHBOARD — FOOTER
-   ============================================================ */
-.dashboard-footer {
-  margin-top: auto;
-  border-top: 1px solid var(--rule);
-  padding: 9px var(--screen-pad) calc(env(safe-area-inset-bottom, 0px) + 20px);
-  background: var(--bg);
-  flex-shrink: 0;
-}
-.footer-imprint {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 7px;
-}
-.footer-imprint-text {
-  font-size: 8px;
-  font-weight: 400;
-  color: var(--ink4);
-  letter-spacing: 0.06em;
-}
-.footer-actions {
-  display: flex;
-  gap: 8px;
-}
-.btn-primary {
-  flex: 1;
-  background: var(--ink);
-  color: var(--bg);
-  border: none;
-  border-radius: var(--radius);
-  padding: 13px 16px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: opacity 0.15s;
-}
-.btn-primary:active { opacity: 0.85; }
-
-.btn-icon {
-  background: transparent;
-  border: 1px solid var(--rule2);
-  border-radius: var(--radius);
-  padding: 13px 15px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.15s;
-}
-.btn-icon:active { border-color: var(--ink3); }
-
-/* ============================================================
-   ADD CARD SCREEN — placeholder
-   ============================================================ */
-/* Form styles will be built out in a future session */
-
-/* ============================================================
-   SEARCH SCREEN — placeholder
-   ============================================================ */
-/* Search + list styles will be built out in a future session */
-
-</style>
+<link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body class="is-loading">
 
 <div class="app">
   <div class="screen-stack">
+
+    <!-- =================== LOGIN =================== -->
+    <div class="screen" id="screen-login">
+      <div class="login-brand">
+        <div class="login-wordmark">STAX</div>
+        <div class="login-descriptor">card tracker</div>
+      </div>
+
+      <form class="login-form" id="login-form" novalidate>
+        <label class="field">
+          <span class="field-label">Email</span>
+          <input class="field-input" id="login-email" type="email" name="email"
+                 autocomplete="username" autocapitalize="none" autocorrect="off"
+                 inputmode="email" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input class="field-input" id="login-password" type="password" name="password"
+                 autocomplete="current-password" required>
+        </label>
+
+        <div class="form-error" id="login-error" role="alert"></div>
+
+        <button class="btn-primary" id="login-submit" type="submit">Sign in</button>
+      </form>
+
+      <div class="login-footer">
+        <span class="footer-imprint-text">by Lakes and Loons Cards</span>
+      </div>
+    </div><!-- /login -->
 
     <!-- =================== DASHBOARD =================== -->
     <div class="screen" id="screen-dashboard">
@@ -510,16 +146,17 @@ html, body {
       <!-- Footer -->
       <div class="dashboard-footer">
         <div class="footer-imprint">
+          <button class="link-btn" id="sign-out-btn" type="button">Sign out</button>
           <span class="footer-imprint-text">by Lakes and Loons Cards</span>
         </div>
         <div class="footer-actions">
-          <button class="btn-primary" onclick="pushScreen('screen-add-card')">
+          <button class="btn-primary" data-push="screen-add-card" type="button">
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
               <path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
             Add Card
           </button>
-          <button class="btn-icon" onclick="pushScreen('screen-search')" aria-label="Search cards">
+          <button class="btn-icon" data-push="screen-search" type="button" aria-label="Search cards">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <circle cx="7" cy="7" r="4.5" stroke="#9a9080" stroke-width="1.4"/>
               <path d="M10.5 10.5L13 13" stroke="#9a9080" stroke-width="1.4" stroke-linecap="round"/>
@@ -533,7 +170,7 @@ html, body {
     <!-- =================== ADD CARD =================== -->
     <div class="screen" id="screen-add-card">
       <div class="screen-header">
-        <button class="back-btn" onclick="popScreen()">
+        <button class="back-btn" data-back type="button">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -551,7 +188,7 @@ html, body {
     <!-- =================== SEARCH =================== -->
     <div class="screen" id="screen-search">
       <div class="screen-header">
-        <button class="back-btn" onclick="popScreen()">
+        <button class="back-btn" data-back type="button">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -569,98 +206,6 @@ html, body {
   </div><!-- /screen-stack -->
 </div><!-- /app -->
 
-<script>
-// ============================================================
-// NAVIGATION — push / pop
-// ============================================================
-let activeScreen = null;
-
-function pushScreen(id) {
-  console.log('pushScreen called with', id);
-  const target = document.getElementById(id);
-  const dashboard = document.getElementById('screen-dashboard');
-
-  if (activeScreen) {
-    document.getElementById(activeScreen).classList.remove('is-active');
-  }
-
-  dashboard.classList.add('is-pushed');
-  target.classList.add('is-active');
-  activeScreen = id;
-
-  history.pushState({ screen: id }, '');
-}
-
-function popScreen() {
-  if (!activeScreen) return;
-
-  const current = document.getElementById(activeScreen);
-  const dashboard = document.getElementById('screen-dashboard');
-
-  current.classList.remove('is-active');
-  dashboard.classList.remove('is-pushed');
-  activeScreen = null;
-}
-
-// Handle browser back button / Android back gesture
-window.addEventListener('popstate', () => {
-  if (activeScreen) popScreen();
-});
-
-// ============================================================
-// DASHBOARD DATA
-// Placeholder — will be replaced with Supabase queries
-// ============================================================
-function renderDashboard(data) {
-  const fmt = (n) => n >= 0
-    ? '+$' + n.toLocaleString('en-US', { minimumFractionDigits: 0 })
-    : '-$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 0 });
-
-  const fmtPlain = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0 });
-
-  // P&L hero
-  document.getElementById('pnl-number').textContent = fmt(data.totalProfit);
-  const roiEl = document.getElementById('pnl-roi');
-  roiEl.textContent = (data.avgRoi >= 0 ? '+' : '') + data.avgRoi.toFixed(1) + '% avg ROI';
-  roiEl.className = 'pnl-roi' + (data.avgRoi < 0 ? ' neg' : '');
-
-  // Sold block
-  document.getElementById('sold-count').textContent = data.soldCount + ' cards';
-  document.getElementById('sold-cost').textContent = fmtPlain(data.soldCost);
-  document.getElementById('sold-revenue').textContent = fmtPlain(data.soldRevenue);
-  const profitEl = document.getElementById('sold-profit');
-  profitEl.textContent = fmt(data.totalProfit);
-  profitEl.className = 'stat-cell-value ' + (data.totalProfit >= 0 ? 'pos' : 'neg');
-  document.getElementById('sold-hold').textContent = data.avgHoldDays + ' days';
-
-  // Inventory block
-  const estMid = Math.round(data.invCost * 1.2); // placeholder ±20% midpoint
-  const estLow = Math.round(data.invCost * 0.8);
-  const estHigh = Math.round(data.invCost * 1.2);
-  const projReturn = Math.round(data.invCost * (1 + data.avgRoi / 100));
-  const unrealized = projReturn - data.invCost;
-  const unrealizedPct = ((unrealized / data.invCost) * 100).toFixed(1);
-
-  document.getElementById('inv-count').textContent = data.invCount + ' cards';
-  document.getElementById('inv-cost').textContent = fmtPlain(data.invCost);
-  document.getElementById('inv-est').textContent = fmtPlain(estMid);
-  document.getElementById('inv-range').textContent = fmtPlain(estLow) + ' – ' + fmtPlain(estHigh);
-  document.getElementById('inv-proj').textContent = fmtPlain(projReturn);
-  document.getElementById('inv-gain').textContent = fmt(unrealized);
-  document.getElementById('inv-gain-pct').textContent = '+' + unrealizedPct + '% on cost';
-}
-
-// Placeholder data — swap for Supabase query when ready
-renderDashboard({
-  totalProfit:  3241,
-  avgRoi:       77.6,
-  avgHoldDays:  43,
-  soldCount:    581,
-  soldCost:     4180,
-  soldRevenue:  7421,
-  invCount:     150,
-  invCost:      812,
-});
-</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
