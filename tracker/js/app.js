@@ -25,6 +25,14 @@ try {
   auth = await import('./auth.js');
   const { initAddCard } = await import('./add-card.js');
   initAddCard();
+  const { initEditCard } = await import('./edit-card.js');
+  initEditCard();
+  const { initGrading } = await import('./grading.js');
+  initGrading();
+  const { initCardDetail } = await import('./card-detail.js');
+  initCardDetail();
+  const { initSearch } = await import('./search.js');
+  initSearch();
   dashboard = await import('./dashboard.js');
   dashboard.initDashboard();
 } catch (err) {

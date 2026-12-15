@@ -3,98 +3,27 @@
 import { addCard } from './cards.js';
 import { goBack } from './nav.js';
 import { showToast } from './toast.js';
-
-// Single source of truth for the location options. "Other" is special-cased:
-// it reveals a text box and the typed text is what gets saved.
-// (Later this can become a dropdown or a user-editable list.)
-const LOCATIONS = ['eBay', 'Card Show', 'Social Media', 'Card Shop', 'Other'];
-const OTHER = 'Other';
-
-const MAX_COST = 99999999.99; // column is numeric(10,2)
+import { createLocationPicker } from './location-picker.js';
+import { readCardFields } from './card-fields.js';
+import { todayLocal } from './util.js';
 
 const els = {
   form: document.getElementById('add-card-form'),
   name: document.getElementById('card-name'),
   cost: document.getElementById('card-cost'),
   date: document.getElementById('card-date'),
-  pills: document.getElementById('location-pills'),
-  other: document.getElementById('location-other'),
   notes: document.getElementById('card-notes'),
   error: document.getElementById('card-error'),
   save: document.getElementById('card-save'),
   saveAnother: document.getElementById('card-save-another'),
 };
 
-let selectedLocation = null;
+const location = createLocationPicker({
+  pillsEl: document.getElementById('location-pills'),
+  otherEl: document.getElementById('location-other'),
+});
+
 let isSaving = false;
-
-// Today in the phone's local time zone (not UTC), as YYYY-MM-DD.
-function todayLocal() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-// ---------- location pills ----------
-
-function renderPills() {
-  els.pills.replaceChildren();
-  for (const label of LOCATIONS) {
-    const pill = document.createElement('button');
-    pill.type = 'button';
-    pill.className = 'pill';
-    pill.setAttribute('role', 'radio');
-    pill.setAttribute('aria-checked', String(label === selectedLocation));
-    pill.textContent = label;
-    pill.addEventListener('click', () => selectLocation(label));
-    els.pills.appendChild(pill);
-  }
-  els.other.hidden = selectedLocation !== OTHER;
-}
-
-function selectLocation(label) {
-  selectedLocation = label;
-  renderPills();
-  if (label === OTHER) els.other.focus();
-}
-
-// ---------- validation ----------
-
-/** Returns { card } when valid, or { error } with a message for the user. */
-function readForm() {
-  const cardName = els.name.value.trim();
-  if (!cardName) return { error: 'Enter the card name.' };
-
-  const costText = els.cost.value.replace(/[$,\s]/g, '');
-  if (!/^\d{1,8}(\.\d{1,2})?$/.test(costText)) {
-    return { error: 'Enter the cost as dollars and cents, like 12.50.' };
-  }
-  const cost = Number(costText);
-  if (cost > MAX_COST) return { error: 'That cost is too large.' };
-
-  const purchaseDate = els.date.value;
-  if (!purchaseDate) return { error: 'Pick the purchase date.' };
-  if (purchaseDate > todayLocal()) {
-    return { error: "Purchase date can't be in the future." };
-  }
-
-  if (!selectedLocation) return { error: 'Pick where you bought it.' };
-  let purchaseLocation = selectedLocation;
-  if (selectedLocation === OTHER) {
-    purchaseLocation = els.other.value.trim();
-    if (!purchaseLocation) return { error: 'Type where you bought it.' };
-  }
-
-  return {
-    card: {
-      cardName,
-      cost,
-      purchaseDate,
-      purchaseLocation,
-      notes: els.notes.value.trim() || null,
-    },
-  };
-}
 
 // ---------- reset ----------
 
@@ -103,10 +32,8 @@ function resetForm({ keepDate = null } = {}) {
   els.name.value = '';
   els.cost.value = '';
   els.notes.value = '';
-  els.other.value = '';
   els.date.value = keepDate || todayLocal();
-  selectedLocation = null;
-  renderPills();
+  location.reset();
   els.error.textContent = '';
 }
 
@@ -122,7 +49,7 @@ async function save({ addAnother }) {
   if (isSaving) return;
   els.error.textContent = '';
 
-  const { card, error: validationError } = readForm();
+  const { card, error: validationError } = readCardFields(els, location);
   if (validationError) {
     els.error.textContent = validationError;
     return;

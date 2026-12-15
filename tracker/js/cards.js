@@ -6,8 +6,16 @@ import { supabase } from './supabase-client.js';
 
 // Supabase returns at most 1,000 rows per request, so bigger tables must be
 // fetched in pages. Never replace the loop in fetchAllCards with a single
-// request: the dashboard would silently stop counting past 1,000 cards.
+// request: the app would silently stop counting past 1,000 cards.
 const PAGE_SIZE = 1000;
+
+// What the dashboard math needs.
+const METRIC_COLUMNS = 'cost, purchase_date, sale, sell_date';
+// What the search list and card screen need.
+export const CARD_COLUMNS =
+  'id, card_name, cost, purchase_date, purchase_location, notes, sale, sell_date, sale_location';
+
+const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 
 /**
  * Insert a newly purchased card.
@@ -28,20 +36,21 @@ export async function addCard(card) {
   if (!error) return { error: null };
 
   console.error('Saving card failed:', error);
-  return { error: "Couldn't save. Check your connection and try again." };
+  return { error: SAVE_FAILED };
 }
 
 /**
- * Fetch the columns the dashboard needs for every card, a page at a time.
+ * Fetch every card, a page at a time.
+ * @param {string} columns which columns to select
  * @returns {Promise<{ cards: Array|null, error: string|null }>}
  */
-export async function fetchAllCards() {
+export async function fetchAllCards(columns = METRIC_COLUMNS) {
   const cards = [];
 
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from('cards')
-      .select('cost, purchase_date, sale, sell_date')
+      .select(columns)
       // A stable order is required so pages never overlap or skip rows.
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })
@@ -57,4 +66,74 @@ export async function fetchAllCards() {
   }
 
   return { cards, error: null };
+}
+
+// Update one card and hand back the saved row.
+export async function updateCard(id, changes) {
+  const { data, error } = await supabase
+    .from('cards')
+    .update(changes)
+    .eq('id', id)
+    .select(CARD_COLUMNS)
+    .single();
+
+  if (error) {
+    console.error('Updating card failed:', error);
+    // 23514 = one of the table's checks failed (e.g. sold before it was bought)
+    const message =
+      error.code === '23514'
+        ? "That didn't pass the checks. Is the sell date before the purchase date?"
+        : SAVE_FAILED;
+    return { card: null, error: message };
+  }
+  return { card: data, error: null };
+}
+
+/**
+ * Record (or correct) a sale. sale is the net amount received, in dollars.
+ * @returns {Promise<{ card: object|null, error: string|null }>}
+ */
+export function recordSale(id, { sale, sellDate, saleLocation, notes }) {
+  return updateCard(id, {
+    sale,
+    sell_date: sellDate,
+    sale_location: saleLocation,
+    notes,
+  });
+}
+
+/** Turn a sold card back into inventory. */
+export function undoSale(id) {
+  return updateCard(id, { sale: null, sell_date: null, sale_location: null });
+}
+
+/**
+ * Change a card's purchase details.
+ * @returns {Promise<{ card: object|null, error: string|null }>}
+ */
+export function editCard(id, { cardName, cost, purchaseDate, purchaseLocation, notes }) {
+  return updateCard(id, {
+    card_name: cardName,
+    cost,
+    purchase_date: purchaseDate,
+    purchase_location: purchaseLocation,
+    notes,
+  });
+}
+
+/**
+ * Permanently delete a card.
+ * @returns {Promise<{ error: string | null }>}
+ */
+export async function deleteCard(id) {
+  // select() makes Supabase return the deleted row, so a delete that matched
+  // nothing (already gone, or not ours) is reported instead of passing silently.
+  const { data, error } = await supabase.from('cards').delete().eq('id', id).select('id');
+
+  if (error) {
+    console.error('Deleting card failed:', error);
+    return { error: "Couldn't delete. Check your connection and try again." };
+  }
+  if (!data || data.length === 0) return { error: "Couldn't find that card to delete." };
+  return { error: null };
 }
