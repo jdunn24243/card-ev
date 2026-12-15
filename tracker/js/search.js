@@ -180,4 +180,10 @@ export function initSearch() {
     cards = prepare(cards.map((card) => (card.id === updated.id ? updated : card)));
     render();
   });
+
+  // The Edit screen deleted a card.
+  document.addEventListener('card:deleted', (event) => {
+    cards = cards.filter((card) => card.id !== event.detail.id);
+    render();
+  });
 }

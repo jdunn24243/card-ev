@@ -26,6 +26,9 @@
     js/add-card.js          the Add Card form
     js/search.js            the Search screen (find a card)
     js/card-detail.js       the card screen (record / correct / undo a sale)
+    js/edit-card.js         the Edit screen (fix details, delete a card)
+    js/grading.js           the Grading screen (add a grading cost)
+    js/card-fields.js       validation shared by Add Card and Edit Card
     js/location-picker.js   location pills shared by both forms
     js/util.js              dates, money parsing and formatting
     js/metrics.js           dashboard math (pure functions)
@@ -330,9 +333,113 @@
         <div class="form-actions">
           <button class="btn-primary" id="sale-save" type="submit">Record sale</button>
           <button class="btn-secondary" id="sale-undo" type="button" hidden>Undo sale</button>
+          <button class="btn-secondary" id="card-grading-btn" type="button">Add grading cost</button>
+          <button class="btn-secondary" id="card-edit-btn" type="button">Edit details</button>
         </div>
       </form>
     </div><!-- /card -->
+
+    <!-- =================== EDIT CARD =================== -->
+    <div class="screen" id="screen-edit">
+      <div class="screen-header">
+        <button class="back-btn" data-back type="button">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Back
+        </button>
+        <span class="screen-header-title">EDIT CARD</span>
+        <div style="width:40px"></div>
+      </div>
+
+      <form class="card-form" id="edit-form" novalidate>
+        <div class="form-fields">
+          <label class="field">
+            <span class="field-label">Card name</span>
+            <input class="field-input" id="edit-name" type="text" maxlength="200"
+                   autocomplete="off" autocapitalize="words" required>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Cost (total paid, incl. tax and grading)</span>
+            <span class="money-wrap">
+              <span class="money-prefix" aria-hidden="true">$</span>
+              <input class="field-input" id="edit-cost" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0.00" required>
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Purchase date</span>
+            <input class="field-input" id="edit-date" type="date" required>
+          </label>
+
+          <div class="field" role="group" aria-labelledby="edit-location-label">
+            <span class="field-label" id="edit-location-label">Purchase location</span>
+            <div class="pill-group" id="edit-location-pills" role="radiogroup"></div>
+            <input class="field-input pill-other" id="edit-location-other" type="text" maxlength="100"
+                   placeholder="Where did you buy it?" autocomplete="off" hidden>
+          </div>
+
+          <label class="field">
+            <span class="field-label">Notes</span>
+            <textarea class="field-input" id="edit-notes" rows="3" maxlength="1000"></textarea>
+          </label>
+        </div>
+
+        <div class="form-error" id="edit-error" role="alert"></div>
+
+        <div class="form-actions">
+          <button class="btn-primary" id="edit-save" type="submit">Save changes</button>
+          <button class="btn-secondary btn-danger" id="edit-delete" type="button">Delete card</button>
+        </div>
+      </form>
+    </div><!-- /edit -->
+
+    <!-- =================== GRADING COST =================== -->
+    <div class="screen" id="screen-grading">
+      <div class="screen-header">
+        <button class="back-btn" data-back type="button">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Back
+        </button>
+        <span class="screen-header-title">GRADING COST</span>
+        <div style="width:40px"></div>
+      </div>
+
+      <div class="card-summary">
+        <div class="card-summary-name" id="grading-name"></div>
+        <div class="card-summary-meta" id="grading-current"></div>
+      </div>
+
+      <form class="card-form" id="grading-form" novalidate>
+        <div class="form-fields">
+          <label class="field">
+            <span class="field-label">Grading cost (fee, shipping, insurance)</span>
+            <span class="money-wrap">
+              <span class="money-prefix" aria-hidden="true">$</span>
+              <input class="field-input" id="grading-fee" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0.00" required>
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Date</span>
+            <input class="field-input" id="grading-date" type="date" required>
+          </label>
+        </div>
+
+        <div class="sale-preview" id="grading-preview" aria-live="polite"></div>
+        <p class="form-hint">Adds this to the card's cost and a line to its notes.</p>
+        <div class="form-error" id="grading-error" role="alert"></div>
+
+        <div class="form-actions">
+          <button class="btn-primary" id="grading-save" type="submit">Add to cost</button>
+        </div>
+      </form>
+    </div><!-- /grading -->
 
   </div><!-- /screen-stack -->
 

@@ -69,7 +69,7 @@ export async function fetchAllCards(columns = METRIC_COLUMNS) {
 }
 
 // Update one card and hand back the saved row.
-async function updateCard(id, changes) {
+export async function updateCard(id, changes) {
   const { data, error } = await supabase
     .from('cards')
     .update(changes)
@@ -105,4 +105,35 @@ export function recordSale(id, { sale, sellDate, saleLocation, notes }) {
 /** Turn a sold card back into inventory. */
 export function undoSale(id) {
   return updateCard(id, { sale: null, sell_date: null, sale_location: null });
+}
+
+/**
+ * Change a card's purchase details.
+ * @returns {Promise<{ card: object|null, error: string|null }>}
+ */
+export function editCard(id, { cardName, cost, purchaseDate, purchaseLocation, notes }) {
+  return updateCard(id, {
+    card_name: cardName,
+    cost,
+    purchase_date: purchaseDate,
+    purchase_location: purchaseLocation,
+    notes,
+  });
+}
+
+/**
+ * Permanently delete a card.
+ * @returns {Promise<{ error: string | null }>}
+ */
+export async function deleteCard(id) {
+  // select() makes Supabase return the deleted row, so a delete that matched
+  // nothing (already gone, or not ours) is reported instead of passing silently.
+  const { data, error } = await supabase.from('cards').delete().eq('id', id).select('id');
+
+  if (error) {
+    console.error('Deleting card failed:', error);
+    return { error: "Couldn't delete. Check your connection and try again." };
+  }
+  if (!data || data.length === 0) return { error: "Couldn't find that card to delete." };
+  return { error: null };
 }

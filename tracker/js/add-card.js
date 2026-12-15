@@ -4,7 +4,8 @@ import { addCard } from './cards.js';
 import { goBack } from './nav.js';
 import { showToast } from './toast.js';
 import { createLocationPicker } from './location-picker.js';
-import { todayLocal, parseDollars } from './util.js';
+import { readCardFields } from './card-fields.js';
+import { todayLocal } from './util.js';
 
 const els = {
   form: document.getElementById('add-card-form'),
@@ -23,37 +24,6 @@ const location = createLocationPicker({
 });
 
 let isSaving = false;
-
-// ---------- validation ----------
-
-/** Returns { card } when valid, or { error } with a message for the user. */
-function readForm() {
-  const cardName = els.name.value.trim();
-  if (!cardName) return { error: 'Enter the card name.' };
-
-  const cost = parseDollars(els.cost.value);
-  if (cost === null) return { error: 'Enter the cost as dollars and cents, like 12.50.' };
-
-  const purchaseDate = els.date.value;
-  if (!purchaseDate) return { error: 'Pick the purchase date.' };
-  if (purchaseDate > todayLocal()) {
-    return { error: "Purchase date can't be in the future." };
-  }
-
-  const purchaseLocation = location.read();
-  if (purchaseLocation === null) return { error: 'Pick where you bought it.' };
-  if (purchaseLocation === '') return { error: 'Type where you bought it.' };
-
-  return {
-    card: {
-      cardName,
-      cost,
-      purchaseDate,
-      purchaseLocation,
-      notes: els.notes.value.trim() || null,
-    },
-  };
-}
 
 // ---------- reset ----------
 
@@ -79,7 +49,7 @@ async function save({ addAnother }) {
   if (isSaving) return;
   els.error.textContent = '';
 
-  const { card, error: validationError } = readForm();
+  const { card, error: validationError } = readCardFields(els, location);
   if (validationError) {
     els.error.textContent = validationError;
     return;

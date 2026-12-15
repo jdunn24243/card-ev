@@ -102,21 +102,28 @@ html, body {
 
 #screen-add-card,
 #screen-search,
-#screen-card {
+#screen-card,
+#screen-edit,
+#screen-grading {
   transform: translateX(100%);
   z-index: 2;
 }
 #screen-card { z-index: 3; }
+#screen-edit,
+#screen-grading { z-index: 4; }
 
 #screen-add-card.is-active,
 #screen-search.is-active,
-#screen-card.is-active {
+#screen-card.is-active,
+#screen-edit.is-active,
+#screen-grading.is-active {
   transform: translateX(0);
 }
 
 /* A screen with another opened on top of it slides partly out of view. */
 #screen-dashboard.is-pushed,
-#screen-search.is-active.is-pushed {
+#screen-search.is-active.is-pushed,
+#screen-card.is-active.is-pushed {
   transform: translateX(-30%);
 }
 
@@ -756,3 +763,15 @@ textarea.field-input { resize: none; line-height: 1.5; }
 .sale-preview.pos { color: var(--pos); }
 .sale-preview.neg { color: var(--neg); }
 .btn-secondary[hidden] { display: none; }
+
+/* ============================================================
+   EDIT / GRADING SCREENS
+   ============================================================ */
+.btn-danger { color: var(--neg); }
+.btn-danger:active { border-color: var(--neg); }
+.form-hint {
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--ink3);
+}

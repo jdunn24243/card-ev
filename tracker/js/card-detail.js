@@ -1,7 +1,9 @@
 // The card screen: shows one card and lets you record, correct or undo its sale.
 
 import { recordSale, undoSale } from './cards.js';
-import { goBack } from './nav.js';
+import { goBack, pushScreen } from './nav.js';
+import { showEdit } from './edit-card.js';
+import { showGrading } from './grading.js';
 import { showToast } from './toast.js';
 import { createLocationPicker } from './location-picker.js';
 import {
@@ -29,6 +31,8 @@ const els = {
   error: $('sale-error'),
   save: $('sale-save'),
   undo: $('sale-undo'),
+  gradingBtn: $('card-grading-btn'),
+  editBtn: $('card-edit-btn'),
 };
 
 const location = createLocationPicker({
@@ -50,12 +54,8 @@ function disarmUndo() {
   delete els.undo.dataset.armed;
 }
 
-/** Fill the screen for a card. Call before pushing the screen. */
-export function showCard(selected) {
-  card = selected;
-  disarmUndo();
-  els.error.textContent = '';
-
+/** The name, cost line and (for sold cards) the result. */
+function renderSummary() {
   els.name.textContent = card.card_name;
   const heldTo = isSold() ? card.sell_date : todayLocal();
   const held = daysBetween(card.purchase_date, heldTo);
@@ -75,13 +75,27 @@ export function showCard(selected) {
       (roi === null ? '' : ` · ${formatSignedPct(roi)}`);
     els.soldLine.className = 'card-summary-sold ' + (profit >= 0 ? 'pos' : 'neg');
     els.soldLine.hidden = false;
+  } else {
+    els.soldLine.hidden = true;
+  }
+  // Grading cost only makes sense while the card is still unsold.
+  els.gradingBtn.hidden = isSold();
+}
+
+/** Fill the screen for a card. Call before pushing the screen. */
+export function showCard(selected) {
+  card = selected;
+  disarmUndo();
+  els.error.textContent = '';
+  renderSummary();
+
+  if (isSold()) {
     els.price.value = card.sale.toFixed(2);
     els.date.value = card.sell_date;
     location.set(card.sale_location);
     els.save.textContent = 'Update sale';
     els.undo.hidden = false;
   } else {
-    els.soldLine.hidden = true;
     els.price.value = '';
     els.date.value = todayLocal();
     location.reset();
@@ -194,6 +208,27 @@ async function undo() {
 }
 
 export function initCardDetail() {
+  els.editBtn.addEventListener('click', () => {
+    showEdit(card);
+    pushScreen('screen-edit');
+  });
+  els.gradingBtn.addEventListener('click', () => {
+    showGrading(card);
+    pushScreen('screen-grading');
+  });
+
+  // The card was changed on the Edit or Grading screen: refresh what this
+  // screen shows. Fields the user is typing a sale into are left alone,
+  // except the notes, which are shared with those screens.
+  document.addEventListener('card:updated', (event) => {
+    if (!card || event.detail.id !== card.id) return;
+    card = event.detail;
+    renderSummary();
+    els.notes.value = card.notes ?? '';
+    els.date.min = card.purchase_date;
+    updatePreview();
+  });
+
   els.form.addEventListener('submit', (event) => {
     event.preventDefault();
     save();

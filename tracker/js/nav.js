@@ -5,7 +5,13 @@
 // Ids of the open screens above the dashboard, bottom to top.
 const stack = [];
 
-const SLIDE_SCREENS = ['screen-add-card', 'screen-search', 'screen-card'];
+const SLIDE_SCREENS = [
+  'screen-add-card',
+  'screen-search',
+  'screen-card',
+  'screen-edit',
+  'screen-grading',
+];
 
 // Derive every screen's classes from the stack so they can never disagree.
 function applyStack() {
@@ -33,6 +39,13 @@ export function pushScreen(id) {
 export function goBack() {
   if (stack.length === 0) return; // never navigate away from the app
   history.back();
+}
+
+/** Go back until the given screen is on top (e.g. after deleting a card). */
+export function popTo(id) {
+  const steps = stack.length - 1 - stack.indexOf(id);
+  if (stack.indexOf(id) === -1 || steps <= 0) return;
+  history.go(-steps);
 }
 
 /** Close every screen and show the dashboard (used on sign-out). */
