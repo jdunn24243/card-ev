@@ -1,47 +1,104 @@
-// Dashboard rendering.
-//
-// renderDashboard() is not called yet: the dashboard shows dashes until it is
-// wired to the cards table. Moved here unchanged from the single-file version
-// so the next step can start from it.
-//
-// TODO (dashboard step): replace the placeholder math below with the locked
-// metric definitions (cost-tier projection, "Value range" label, total ROI).
+// Dashboard: loads the cards, runs the numbers, and fills in the screen.
 
-export function renderDashboard(data) {
-  const fmt = (n) => n >= 0
-    ? '+$' + n.toLocaleString('en-US', { minimumFractionDigits: 0 })
-    : '-$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 0 });
+import { fetchAllCards } from './cards.js';
+import { computeMetrics } from './metrics.js';
 
-  const fmtPlain = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0 });
+const $ = (id) => document.getElementById(id);
+const DASH = '—';
 
-  // P&L hero
-  document.getElementById('pnl-number').textContent = fmt(data.totalProfit);
-  const roiEl = document.getElementById('pnl-roi');
-  roiEl.textContent = (data.avgRoi >= 0 ? '+' : '') + data.avgRoi.toFixed(1) + '% avg ROI';
-  roiEl.className = 'pnl-roi' + (data.avgRoi < 0 ? ' neg' : '');
+const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const money = (n) => '$' + whole.format(Math.abs(n));
+// Signed: +$3,241 / -$120 / $0
+const signedMoney = (n) => {
+  const rounded = Math.round(n);
+  if (rounded === 0) return '$0';
+  return (rounded > 0 ? '+' : '-') + '$' + whole.format(Math.abs(rounded));
+};
+const signedPct = (fraction) =>
+  (fraction >= 0 ? '+' : '-') + (Math.abs(fraction) * 100).toFixed(1) + '%';
+const plural = (n, word) => `${whole.format(n)} ${word}${n === 1 ? '' : 's'}`;
 
-  // Sold block
-  document.getElementById('sold-count').textContent = data.soldCount + ' cards';
-  document.getElementById('sold-cost').textContent = fmtPlain(data.soldCost);
-  document.getElementById('sold-revenue').textContent = fmtPlain(data.soldRevenue);
-  const profitEl = document.getElementById('sold-profit');
-  profitEl.textContent = fmt(data.totalProfit);
-  profitEl.className = 'stat-cell-value ' + (data.totalProfit >= 0 ? 'pos' : 'neg');
-  document.getElementById('sold-hold').textContent = data.avgHoldDays + ' days';
+function setTone(el, base, value) {
+  // Colors profit green, loss red. Zero stays neutral.
+  el.className = base + (value > 0 ? ' pos' : value < 0 ? ' neg' : '');
+}
 
-  // Inventory block
-  const estMid = Math.round(data.invCost * 1.2); // placeholder ±20% midpoint
-  const estLow = Math.round(data.invCost * 0.8);
-  const estHigh = Math.round(data.invCost * 1.2);
-  const projReturn = Math.round(data.invCost * (1 + data.avgRoi / 100));
-  const unrealized = projReturn - data.invCost;
-  const unrealizedPct = ((unrealized / data.invCost) * 100).toFixed(1);
+function render(m) {
+  const { sold, inventory: inv } = m;
 
-  document.getElementById('inv-count').textContent = data.invCount + ' cards';
-  document.getElementById('inv-cost').textContent = fmtPlain(data.invCost);
-  document.getElementById('inv-est').textContent = fmtPlain(estMid);
-  document.getElementById('inv-range').textContent = fmtPlain(estLow) + ' – ' + fmtPlain(estHigh);
-  document.getElementById('inv-proj').textContent = fmtPlain(projReturn);
-  document.getElementById('inv-gain').textContent = fmt(unrealized);
-  document.getElementById('inv-gain-pct').textContent = '+' + unrealizedPct + '% on cost';
+  // ----- hero -----
+  $('pnl-number').textContent = signedMoney(sold.profit);
+  const roiEl = $('pnl-roi');
+  if (sold.totalRoi === null) {
+    roiEl.textContent = DASH;
+    roiEl.className = 'pnl-roi empty';
+  } else {
+    roiEl.textContent = signedPct(sold.totalRoi) + ' total ROI';
+    roiEl.className = 'pnl-roi' + (sold.totalRoi < 0 ? ' neg' : '');
+  }
+
+  // ----- sold -----
+  $('sold-count').textContent = plural(sold.count, 'card');
+  $('sold-cost').textContent = money(sold.cost);
+  $('sold-revenue').textContent = money(sold.revenue);
+  $('sold-profit').textContent = signedMoney(sold.profit);
+  setTone($('sold-profit'), 'stat-cell-value', sold.profit);
+  $('sold-hold').textContent = sold.avgHoldDays === null ? DASH : plural(sold.avgHoldDays, 'day');
+
+  // ----- inventory -----
+  $('inv-count').textContent = plural(inv.count, 'card');
+  const hasInventory = inv.count > 0;
+
+  $('inv-cost').textContent = hasInventory ? money(inv.cost) : DASH;
+  $('inv-est').textContent = hasInventory
+    ? `${money(inv.rangeLow)} – ${money(inv.rangeHigh)}`
+    : DASH;
+  $('inv-proj').textContent = hasInventory ? money(inv.projected) : DASH;
+
+  // Be honest about how much of the projection is a default, not history.
+  $('inv-proj-note').textContent =
+    hasInventory && inv.fallbackCount > 0
+      ? `${whole.format(inv.fallbackCount)} of ${whole.format(inv.count)} at default +15%`
+      : '';
+
+  const gainEl = $('inv-gain');
+  const gainPctEl = $('inv-gain-pct');
+  if (hasInventory) {
+    gainEl.textContent = signedMoney(inv.unrealized);
+    setTone(gainEl, 'inv-item-value', inv.unrealized);
+    gainPctEl.textContent =
+      inv.unrealizedPct === null ? '' : signedPct(inv.unrealizedPct) + ' on cost';
+  } else {
+    gainEl.textContent = DASH;
+    setTone(gainEl, 'inv-item-value', 0);
+    gainPctEl.textContent = '';
+  }
+}
+
+function showError(message) {
+  $('dash-error-text').textContent = message;
+  $('dash-error').hidden = !message;
+}
+
+// Only the newest request may update the screen, so a slow older response
+// can never overwrite fresher numbers.
+let latestRequest = 0;
+
+export async function refreshDashboard() {
+  const thisRequest = ++latestRequest;
+  const { cards, error } = await fetchAllCards();
+  if (thisRequest !== latestRequest) return;
+
+  if (error) {
+    showError(error);
+    return;
+  }
+  showError('');
+  render(computeMetrics(cards));
+}
+
+export function initDashboard() {
+  $('dash-retry').addEventListener('click', refreshDashboard);
+  // Fired by the Add Card form (and later the sell flow) after a save.
+  document.addEventListener('cards:changed', refreshDashboard);
 }
