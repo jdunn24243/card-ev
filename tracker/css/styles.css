@@ -101,17 +101,22 @@ html, body {
 }
 
 #screen-add-card,
-#screen-search {
+#screen-search,
+#screen-card {
   transform: translateX(100%);
   z-index: 2;
 }
+#screen-card { z-index: 3; }
 
 #screen-add-card.is-active,
-#screen-search.is-active {
+#screen-search.is-active,
+#screen-card.is-active {
   transform: translateX(0);
 }
 
-#screen-dashboard.is-pushed {
+/* A screen with another opened on top of it slides partly out of view. */
+#screen-dashboard.is-pushed,
+#screen-search.is-active.is-pushed {
   transform: translateX(-30%);
 }
 
@@ -601,3 +606,153 @@ textarea.field-input { resize: none; line-height: 1.5; }
 }
 .dash-error[hidden] { display: none; }
 .dash-error .link-btn { color: var(--ink2); text-decoration: underline; }
+
+/* ============================================================
+   SEARCH SCREEN
+   ============================================================ */
+.screen-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.search-bar { padding: 12px var(--screen-pad) 4px; }
+.search-input {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  outline: none;
+  padding: 11px 12px;
+  font-family: var(--font-mono);
+  font-size: 16px; /* 16px stops iOS Safari zooming on focus */
+  color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search-input:focus { border-color: var(--ink3); }
+.search-input::placeholder { color: var(--ink4); }
+
+.search-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px var(--screen-pad) 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.search-count {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--ink4);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+.switch-track {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--rule2);
+  transition: background 0.15s;
+}
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: transform 0.15s;
+}
+.switch[aria-checked="true"] .switch-track { background: var(--ink); }
+.switch[aria-checked="true"] .switch-thumb { transform: translateX(12px); }
+.switch-label {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+.card-list { flex: 1; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+.card-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  padding: 12px var(--screen-pad);
+  font-family: var(--font-mono);
+  color: var(--ink);
+  cursor: pointer;
+}
+.card-row:active { background: var(--bg2); }
+.card-row-name {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.card-row-meta {
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--ink3);
+}
+.card-row-meta .pos, .card-summary-sold.pos { color: var(--pos); }
+.card-row-meta .neg, .card-summary-sold.neg { color: var(--neg); }
+.list-message {
+  padding: 28px var(--screen-pad);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--ink3);
+  text-align: center;
+}
+
+/* ============================================================
+   CARD SCREEN (record a sale)
+   ============================================================ */
+.card-summary {
+  padding: 16px var(--screen-pad) 18px;
+  flex-shrink: 0;
+}
+.card-summary-name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.card-summary-meta {
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--ink3);
+}
+.card-summary-sold {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.card-summary-sold[hidden] { display: none; }
+
+.sale-preview {
+  min-height: 18px;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.sale-preview.pos { color: var(--pos); }
+.sale-preview.neg { color: var(--neg); }
+.btn-secondary[hidden] { display: none; }

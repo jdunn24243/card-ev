@@ -24,6 +24,10 @@
     js/nav.js               push / pop screen navigation
     js/cards.js             reads/writes the cards table
     js/add-card.js          the Add Card form
+    js/search.js            the Search screen (find a card)
+    js/card-detail.js       the card screen (record / correct / undo a sale)
+    js/location-picker.js   location pills shared by both forms
+    js/util.js              dates, money parsing and formatting
     js/metrics.js           dashboard math (pure functions)
     js/dashboard.js         loads cards and renders the dashboard
     js/app.js               entry point — wires everything together
@@ -237,6 +241,43 @@
 
     <!-- =================== SEARCH =================== -->
     <div class="screen" id="screen-search">
+      <div class="screen-top">
+        <div class="screen-header">
+          <button class="back-btn" data-back type="button">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Back
+          </button>
+          <span class="screen-header-title">SEARCH</span>
+          <div style="width:40px"></div>
+        </div>
+
+        <div class="search-bar">
+          <input class="search-input" id="search-input" type="search"
+                 placeholder="Search your cards" aria-label="Search your cards"
+                 autocomplete="off" autocorrect="off" autocapitalize="none" enterkeyhint="search">
+        </div>
+
+        <div class="search-options">
+          <button class="switch" id="search-unsold-toggle" type="button" role="switch" aria-checked="true">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label">Unsold only</span>
+          </button>
+          <span class="search-count" id="search-count"></span>
+        </div>
+
+        <div class="dash-error" id="search-error" role="alert" hidden>
+          <span id="search-error-text"></span>
+          <button class="link-btn" id="search-retry" type="button">Retry</button>
+        </div>
+      </div>
+
+      <div class="card-list" id="card-list" role="list"></div>
+    </div><!-- /search -->
+
+    <!-- =================== CARD (record a sale) =================== -->
+    <div class="screen" id="screen-card">
       <div class="screen-header">
         <button class="back-btn" data-back type="button">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -244,14 +285,54 @@
           </svg>
           Back
         </button>
-        <span class="screen-header-title">SEARCH</span>
+        <span class="screen-header-title">CARD</span>
         <div style="width:40px"></div>
       </div>
-      <div class="empty-state">
-        <div class="empty-state-title">Coming soon</div>
-        <div class="empty-state-sub">Search and update will be<br>built in a future session.</div>
+
+      <div class="card-summary">
+        <div class="card-summary-name" id="detail-name"></div>
+        <div class="card-summary-meta" id="detail-meta"></div>
+        <div class="card-summary-sold" id="detail-sold" hidden></div>
       </div>
-    </div><!-- /search -->
+
+      <form class="card-form" id="sale-form" novalidate>
+        <div class="form-fields">
+          <label class="field">
+            <span class="field-label">Net received (after fees and shipping)</span>
+            <span class="money-wrap">
+              <span class="money-prefix" aria-hidden="true">$</span>
+              <input class="field-input" id="sale-price" type="text" inputmode="decimal"
+                     autocomplete="off" placeholder="0.00" required>
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Sell date</span>
+            <input class="field-input" id="sale-date" type="date" required>
+          </label>
+
+          <div class="field" role="group" aria-labelledby="sale-location-label">
+            <span class="field-label" id="sale-location-label">Sale location</span>
+            <div class="pill-group" id="sale-location-pills" role="radiogroup"></div>
+            <input class="field-input pill-other" id="sale-location-other" type="text" maxlength="100"
+                   placeholder="Where did you sell it?" autocomplete="off" hidden>
+          </div>
+
+          <label class="field">
+            <span class="field-label">Notes</span>
+            <textarea class="field-input" id="sale-notes" rows="2" maxlength="1000"></textarea>
+          </label>
+        </div>
+
+        <div class="sale-preview" id="sale-preview" aria-live="polite"></div>
+        <div class="form-error" id="sale-error" role="alert"></div>
+
+        <div class="form-actions">
+          <button class="btn-primary" id="sale-save" type="submit">Record sale</button>
+          <button class="btn-secondary" id="sale-undo" type="button" hidden>Undo sale</button>
+        </div>
+      </form>
+    </div><!-- /card -->
 
   </div><!-- /screen-stack -->
 

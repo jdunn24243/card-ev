@@ -25,6 +25,10 @@ try {
   auth = await import('./auth.js');
   const { initAddCard } = await import('./add-card.js');
   initAddCard();
+  const { initCardDetail } = await import('./card-detail.js');
+  initCardDetail();
+  const { initSearch } = await import('./search.js');
+  initSearch();
   dashboard = await import('./dashboard.js');
   dashboard.initDashboard();
 } catch (err) {
