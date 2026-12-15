@@ -1,7 +1,7 @@
 -- Stax: cards table definition
 -- Applied to the Supabase project on 2026-12-14. Keep this file in sync with
 -- the database: change the table by adding a new numbered file, not by
--- editing this one.
+-- editing this one. Run 002_cards_grants.sql right after this file.
 
 drop table if exists cards;
 
