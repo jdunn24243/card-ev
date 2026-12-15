@@ -1,0 +1,66 @@
+// Entry point: wires the login form, session handling and navigation together.
+
+import { initNav, resetNav } from './nav.js';
+
+const form = document.getElementById('login-form');
+const emailInput = document.getElementById('login-email');
+const passwordInput = document.getElementById('login-password');
+const errorEl = document.getElementById('login-error');
+const submitBtn = document.getElementById('login-submit');
+const signOutBtn = document.getElementById('sign-out-btn');
+
+function setSignedIn(isSignedIn) {
+  document.body.classList.remove('is-loading');
+  document.body.classList.toggle('is-signed-in', isSignedIn);
+}
+
+initNav();
+
+// auth.js pulls in the Supabase library from a CDN. Load it dynamically so a
+// failed download (offline, blocked network) shows a message instead of
+// leaving a blank screen.
+let auth;
+try {
+  auth = await import('./auth.js');
+} catch (err) {
+  console.error('Could not load the sign-in library:', err);
+  setSignedIn(false);
+  errorEl.textContent = "Couldn't load. Check your connection and refresh.";
+  submitBtn.disabled = true;
+}
+
+if (auth) {
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorEl.textContent = '';
+
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    if (!email || !password) {
+      errorEl.textContent = 'Enter your email and password.';
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Signing in…';
+
+    const { error } = await auth.signIn(email, password);
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Sign in';
+
+    if (error) {
+      errorEl.textContent = error;
+      return;
+    }
+    // Success: watchSession below fires and swaps the login screen out.
+    passwordInput.value = '';
+  });
+
+  signOutBtn.addEventListener('click', auth.signOut);
+
+  auth.watchSession((session) => {
+    setSignedIn(Boolean(session));
+    if (!session) resetNav();
+  });
+}
