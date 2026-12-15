@@ -16,14 +16,16 @@ function setSignedIn(isSignedIn) {
 
 initNav();
 
-// auth.js pulls in the Supabase library from a CDN. Load it dynamically so a
-// failed download (offline, blocked network) shows a message instead of
-// leaving a blank screen.
+// auth.js and add-card.js pull in the Supabase library from a CDN. Load them
+// dynamically so a failed download (offline, blocked network) shows a message
+// instead of leaving a blank screen.
 let auth;
 try {
   auth = await import('./auth.js');
+  const { initAddCard } = await import('./add-card.js');
+  initAddCard();
 } catch (err) {
-  console.error('Could not load the sign-in library:', err);
+  console.error('Could not load the app scripts:', err);
   setSignedIn(false);
   errorEl.textContent = "Couldn't load. Check your connection and refresh.";
   submitBtn.disabled = true;
