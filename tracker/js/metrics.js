@@ -7,6 +7,8 @@
 //   Sale           = net received after platform fees and shipping.
 //   Total ROI      = total profit / total cost of sold cards.
 //   Value range    = cost of unsold cards, -20% to +20% (downside/upside case).
+//   Lot            = a bundle of cards (is_lot). Counts in every total, but is
+//                    left out of the tier stats: a bundle price isn't one card's.
 //   Projection     = each unsold card grown by the historical ROI of sold
 //                    cards in its cost tier. A tier needs MIN_SOLD_PER_TIER
 //                    sold cards to count; otherwise FALLBACK_ROI is used.
@@ -44,7 +46,8 @@ function daysBetween(fromDate, toDate) {
 
 /**
  * @param {Array<{cost:number|string, purchase_date:string,
- *                sale:number|string|null, sell_date:string|null}>} cards
+ *                sale:number|string|null, sell_date:string|null,
+ *                is_lot?:boolean}>} cards
  * @returns all numbers the dashboard shows. Money fields are in dollars.
  */
 export function computeMetrics(cards) {
@@ -74,6 +77,7 @@ export function computeMetrics(cards) {
   // ----- per-tier historical ROI -----
   const tierStats = TIERS.map(() => ({ count: 0, cost: 0, sale: 0 }));
   for (const r of sold) {
+    if (r.c.is_lot) continue; // lots would skew a tier's ROI
     const t = tierStats[tierIndex(r.cost)];
     t.count += 1;
     t.cost += r.cost;
@@ -88,7 +92,8 @@ export function computeMetrics(cards) {
   let projected = 0;
   let fallbackCount = 0;
   for (const r of unsold) {
-    const roi = tierRoi[tierIndex(r.cost)];
+    // A lot has no tier of its own, so it always uses the fallback.
+    const roi = r.c.is_lot ? null : tierRoi[tierIndex(r.cost)];
     if (roi === null) fallbackCount += 1;
     projected += r.cost * (1 + (roi === null ? FALLBACK_ROI : roi));
   }

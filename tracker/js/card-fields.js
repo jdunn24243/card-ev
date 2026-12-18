@@ -4,7 +4,7 @@ import { todayLocal, parseDollars } from './util.js';
 
 /**
  * Read and validate the purchase fields of a card form.
- * @param {{ name, cost, date, notes }} els the form's input elements
+ * @param {{ name, cost, date, notes, lot }} els the form's input elements
  * @param {{ read(): string|null }} location a location picker
  * @param {{ latestDate?: string|null }} [options]
  *        latestDate: the purchase date can't be later than this (a sold
@@ -38,6 +38,7 @@ export function readCardFields(els, location, { latestDate = null } = {}) {
       purchaseDate,
       purchaseLocation,
       notes: els.notes.value.trim() || null,
+      isLot: els.lot.checked,
     },
   };
 }

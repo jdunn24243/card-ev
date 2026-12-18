@@ -109,6 +109,13 @@ function rowFor(card) {
       .join(' · ');
   }
 
+  if (card.is_lot) {
+    const tag = document.createElement('span');
+    tag.className = 'lot-tag';
+    tag.textContent = 'Lot';
+    name.append(tag);
+  }
+
   row.append(name, meta);
   row.addEventListener('click', () => {
     showCard(card);
