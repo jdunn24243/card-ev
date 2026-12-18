@@ -100,65 +100,138 @@
         <button class="link-btn" id="dash-retry" type="button">Retry</button>
       </div>
 
-      <!-- P&L Hero -->
-      <div class="pnl-hero">
-        <div class="pnl-number" id="pnl-number">—</div>
-        <div class="pnl-meta">
-          <span class="pnl-label">Total profit · all time</span>
-          <span class="pnl-roi" id="pnl-roi">—</span>
+      <!-- View switcher -->
+      <div class="dash-tabs" role="tablist" aria-label="Dashboard view">
+        <button class="dash-tab" role="tab" type="button" id="tab-overview"
+                aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview</button>
+        <button class="dash-tab" role="tab" type="button" id="tab-sold"
+                aria-selected="false" aria-controls="panel-sold" data-tab="sold" tabindex="-1">Sold</button>
+        <button class="dash-tab" role="tab" type="button" id="tab-unsold"
+                aria-selected="false" aria-controls="panel-unsold" data-tab="unsold" tabindex="-1">Unsold</button>
+      </div>
+
+      <!-- Overview: the whole business, sold and unsold together -->
+      <div class="dash-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+        <div class="pnl-hero">
+          <div class="pnl-number" id="ov-net">—</div>
+          <div class="pnl-meta">
+            <span class="pnl-label">Net cash</span>
+            <span class="pnl-roi plain">sales − total spent</span>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <div class="stat-cell-label">Total spent · all cards</div>
+            <div class="stat-cell-value" id="ov-spent">—</div>
+            <div class="stat-cell-sub" id="ov-spent-sub"></div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-label">Cash back · sales</div>
+            <div class="stat-cell-value" id="ov-cash">—</div>
+            <div class="stat-cell-sub" id="ov-cash-sub"></div>
+          </div>
+        </div>
+        <div class="stat-grid stat-grid-single">
+          <div class="stat-cell">
+            <div class="stat-cell-label">Still in unsold</div>
+            <div class="stat-cell-value" id="ov-unsold">—</div>
+            <div class="stat-cell-sub" id="ov-unsold-sub"></div>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <div class="stat-cell-label">ROI · on money</div>
+            <div class="stat-cell-value" data-bind="roi-total">—</div>
+            <div class="stat-cell-sub">profit ÷ cost</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-label">ROI · avg per card</div>
+            <div class="stat-cell-value" data-bind="roi-avg">—</div>
+            <div class="stat-cell-sub">mean of each card</div>
+          </div>
         </div>
       </div>
 
-      <!-- Sold performance -->
-      <div class="section-bar">
-        <span class="section-bar-label">Sold performance</span>
-        <span class="section-bar-count" id="sold-count">— cards</span>
-      </div>
-      <div class="stat-grid">
-        <div class="stat-cell">
-          <div class="stat-cell-label">Total cost</div>
-          <div class="stat-cell-value" id="sold-cost">—</div>
+      <!-- Sold -->
+      <div class="dash-panel" role="tabpanel" id="panel-sold" aria-labelledby="tab-sold" hidden>
+        <div class="pnl-hero">
+          <div class="pnl-number" id="pnl-number">—</div>
+          <div class="pnl-meta">
+            <span class="pnl-label">Sold profit · all time</span>
+            <span class="pnl-roi" id="pnl-roi">—</span>
+          </div>
         </div>
-        <div class="stat-cell">
-          <div class="stat-cell-label">Total revenue</div>
-          <div class="stat-cell-value" id="sold-revenue">—</div>
+        <div class="section-bar">
+          <span class="section-bar-label">Sold performance</span>
+          <span class="section-bar-count" id="sold-count">— cards</span>
         </div>
-        <div class="stat-cell">
-          <div class="stat-cell-label">Total profit</div>
-          <div class="stat-cell-value pos" id="sold-profit">—</div>
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <div class="stat-cell-label">Total cost</div>
+            <div class="stat-cell-value" id="sold-cost">—</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-label">Total revenue</div>
+            <div class="stat-cell-value" id="sold-revenue">—</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-label">Total profit</div>
+            <div class="stat-cell-value pos" id="sold-profit">—</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-label">Avg hold time</div>
+            <div class="stat-cell-value gold" id="sold-hold">—</div>
+          </div>
         </div>
-        <div class="stat-cell">
-          <div class="stat-cell-label">Avg hold time</div>
-          <div class="stat-cell-value gold" id="sold-hold">—</div>
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <div class="stat-cell-label">ROI · on money</div>
+            <div class="stat-cell-value" data-bind="roi-total">—</div>
+            <div class="stat-cell-sub">profit ÷ cost</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-label">ROI · avg per card</div>
+            <div class="stat-cell-value" data-bind="roi-avg">—</div>
+            <div class="stat-cell-sub">mean of each card</div>
+          </div>
         </div>
       </div>
 
-      <!-- Inventory -->
-      <div class="section-bar" style="border-top: 1.5px solid var(--rule2);">
-        <span class="section-bar-label">Inventory</span>
-        <span class="section-bar-count" id="inv-count">— cards</span>
-      </div>
-      <div class="inv-strip">
-        <div class="inv-item">
-          <div class="inv-item-label">Total invested</div>
-          <div class="inv-item-value" id="inv-cost">—</div>
+      <!-- Unsold -->
+      <div class="dash-panel" role="tabpanel" id="panel-unsold" aria-labelledby="tab-unsold" hidden>
+        <div class="pnl-hero">
+          <div class="pnl-number" id="uns-hero">—</div>
+          <div class="pnl-meta">
+            <span class="pnl-label">Unrealized gain · est.</span>
+            <span class="pnl-roi" id="uns-hero-pct">—</span>
+          </div>
         </div>
-        <div class="inv-item right">
-          <div class="inv-item-label">Value range</div>
-          <div class="inv-item-value" id="inv-est">—</div>
-          <div class="inv-item-sub">cost ±20%</div>
+        <div class="section-bar">
+          <span class="section-bar-label">Unsold inventory</span>
+          <span class="section-bar-count" id="inv-count">— cards</span>
         </div>
-      </div>
-      <div class="inv-strip">
-        <div class="inv-item">
-          <div class="inv-item-label">Proj. at hist. ROI</div>
-          <div class="inv-item-value" id="inv-proj">—</div>
-          <div class="inv-item-sub" id="inv-proj-note"></div>
+        <div class="inv-strip">
+          <div class="inv-item">
+            <div class="inv-item-label">Total invested</div>
+            <div class="inv-item-value" id="inv-cost">—</div>
+          </div>
+          <div class="inv-item right">
+            <div class="inv-item-label">Value range</div>
+            <div class="inv-item-value" id="inv-est">—</div>
+            <div class="inv-item-sub">cost ±20%</div>
+          </div>
         </div>
-        <div class="inv-item right">
-          <div class="inv-item-label">Unrealized gain</div>
-          <div class="inv-item-value pos" id="inv-gain">—</div>
-          <div class="inv-item-sub" id="inv-gain-pct">—</div>
+        <div class="inv-strip">
+          <div class="inv-item">
+            <div class="inv-item-label">Proj. at hist. ROI</div>
+            <div class="inv-item-value" id="inv-proj">—</div>
+            <div class="inv-item-sub" id="inv-proj-note"></div>
+          </div>
+          <div class="inv-item right">
+            <div class="inv-item-label">Unrealized gain</div>
+            <div class="inv-item-value pos" id="inv-gain">—</div>
+            <div class="inv-item-sub" id="inv-gain-pct">—</div>
+          </div>
         </div>
       </div>
 

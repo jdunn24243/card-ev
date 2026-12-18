@@ -6,6 +6,10 @@
 //   Cost           = total paid incl. tax and fees.
 //   Sale           = net received after platform fees and shipping.
 //   Total ROI      = total profit / total cost of sold cards.
+//   Avg card ROI   = mean of each sold card's own ROI (sale / cost - 1).
+//                    Cards with a $0 cost have no ROI and are skipped.
+//   Net cash       = all sales - everything ever spent (sold and unsold).
+//                    How much more could be spent and still be even, lifetime.
 //   Value range    = cost of unsold cards, -20% to +20% (downside/upside case).
 //   Lot            = a bundle of cards (is_lot). Counts in every total, but is
 //                    left out of the tier stats: a bundle price isn't one card's.
@@ -74,6 +78,11 @@ export function computeMetrics(cards) {
       )
     : null;
 
+  const roiCards = sold.filter((r) => r.cost > 0);
+  const avgCardRoi = roiCards.length
+    ? roiCards.reduce((sum, r) => sum + (r.sale / r.cost - 1), 0) / roiCards.length
+    : null;
+
   // ----- per-tier historical ROI -----
   const tierStats = TIERS.map(() => ({ count: 0, cost: 0, sale: 0 }));
   for (const r of sold) {
@@ -99,14 +108,22 @@ export function computeMetrics(cards) {
   }
   projected = Math.round(projected);
 
+  const spentCents = soldCost + invCost;
   const dollars = (cents) => cents / 100;
   return {
+    overall: {
+      count: cards.length,
+      spent: dollars(spentCents), // everything ever bought
+      cashBack: dollars(soldRevenue), // everything ever sold for
+      netCash: dollars(soldRevenue - spentCents),
+    },
     sold: {
       count: sold.length,
       cost: dollars(soldCost),
       revenue: dollars(soldRevenue),
       profit: dollars(profit),
       totalRoi, // fraction (0.776 = 77.6%) or null
+      avgCardRoi, // fraction or null
       avgHoldDays, // whole days or null
     },
     inventory: {
