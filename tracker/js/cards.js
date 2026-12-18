@@ -10,17 +10,17 @@ import { supabase } from './supabase-client.js';
 const PAGE_SIZE = 1000;
 
 // What the dashboard math needs.
-const METRIC_COLUMNS = 'cost, purchase_date, sale, sell_date';
+const METRIC_COLUMNS = 'cost, purchase_date, sale, sell_date, is_lot';
 // What the search list and card screen need.
 export const CARD_COLUMNS =
-  'id, card_name, cost, purchase_date, purchase_location, notes, sale, sell_date, sale_location';
+  'id, card_name, cost, purchase_date, purchase_location, notes, is_lot, sale, sell_date, sale_location';
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 
 /**
  * Insert a newly purchased card.
  * @param {{ cardName: string, cost: number, purchaseDate: string,
- *           purchaseLocation: string, notes: string|null }} card
+ *           purchaseLocation: string, notes: string|null, isLot: boolean }} card
  *        cost is dollars (e.g. 12.5); purchaseDate is 'YYYY-MM-DD'.
  * @returns {Promise<{ error: string | null }>} a message safe to show the user
  */
@@ -31,6 +31,7 @@ export async function addCard(card) {
     purchase_date: card.purchaseDate,
     purchase_location: card.purchaseLocation,
     notes: card.notes,
+    is_lot: card.isLot,
   });
 
   if (!error) return { error: null };
@@ -111,13 +112,14 @@ export function undoSale(id) {
  * Change a card's purchase details.
  * @returns {Promise<{ card: object|null, error: string|null }>}
  */
-export function editCard(id, { cardName, cost, purchaseDate, purchaseLocation, notes }) {
+export function editCard(id, { cardName, cost, purchaseDate, purchaseLocation, notes, isLot }) {
   return updateCard(id, {
     card_name: cardName,
     cost,
     purchase_date: purchaseDate,
     purchase_location: purchaseLocation,
     notes,
+    is_lot: isLot,
   });
 }
 

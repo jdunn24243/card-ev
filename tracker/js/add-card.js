@@ -13,6 +13,7 @@ const els = {
   cost: document.getElementById('card-cost'),
   date: document.getElementById('card-date'),
   notes: document.getElementById('card-notes'),
+  lot: document.getElementById('card-lot'),
   error: document.getElementById('card-error'),
   save: document.getElementById('card-save'),
   saveAnother: document.getElementById('card-save-another'),
@@ -32,6 +33,7 @@ function resetForm({ keepDate = null } = {}) {
   els.name.value = '';
   els.cost.value = '';
   els.notes.value = '';
+  els.lot.checked = false;
   els.date.value = keepDate || todayLocal();
   location.reset();
   els.error.textContent = '';

@@ -14,6 +14,7 @@ const els = {
   cost: $('edit-cost'),
   date: $('edit-date'),
   notes: $('edit-notes'),
+  lot: $('edit-lot'),
   error: $('edit-error'),
   save: $('edit-save'),
   del: $('edit-delete'),
@@ -44,6 +45,7 @@ export function showEdit(selected) {
   els.date.value = card.purchase_date;
   els.date.max = card.sell_date || todayLocal();
   els.notes.value = card.notes ?? '';
+  els.lot.checked = Boolean(card.is_lot);
   location.set(card.purchase_location);
 }
 
