@@ -282,6 +282,46 @@ html, body {
 }
 
 /* ============================================================
+   DASHBOARD — VIEW SWITCHER (Overview / Sold / Unsold)
+   ============================================================ */
+.dash-tabs {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg);
+}
+.dash-tab {
+  flex: 1;
+  padding: 11px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink4);
+  cursor: pointer;
+}
+.dash-tab[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+.dash-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.dash-panel[hidden] { display: none; }
+.pnl-roi.plain { color: var(--ink3); }
+.pnl-roi.plain::before { content: none; }
+.pnl-number.neg { color: var(--neg); }
+.stat-grid.stat-grid-single { grid-template-columns: 1fr; }
+.stat-cell-sub {
+  font-size: 10px;
+  color: var(--ink4);
+  margin-top: 2px;
+}
+.stat-cell-sub:empty { display: none; }
+
+/* ============================================================
    DASHBOARD — SOLD PERFORMANCE GRID
    ============================================================ */
 .stat-grid {
