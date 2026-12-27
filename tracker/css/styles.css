@@ -215,7 +215,7 @@ html, body {
   font-size: 22px;
   font-weight: 600;
   color: var(--ink);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.02em;
 }
 .app-descriptor {
   font-size: 9px;
@@ -482,9 +482,9 @@ body.is-signed-in #screen-login { display: none; }
   flex-shrink: 0;
 }
 .login-wordmark {
-  font-size: 52px;
+  font-size: 40px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 .login-descriptor {
